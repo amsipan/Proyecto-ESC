@@ -131,15 +131,19 @@ export class EventsService {
   }
 
   async getStats(): Promise<object> {
-    const createCount = await this.createRepo.count();
-    const updateCount = await this.updateRepo.count();
-    const deleteCount = await this.deleteRepo.count();
-    // Incidencia perfectiva: query_events no se incluye en el total
+    const [counts] = await this.createRepo.query<
+      { create: number; update: number; delete: number; query: number }[]
+    >(`
+      SELECT
+        (SELECT COUNT(*) FROM create_events) AS "create",
+        (SELECT COUNT(*) FROM update_events) AS "update",
+        (SELECT COUNT(*) FROM delete_events) AS "delete",
+        (SELECT COUNT(*) FROM query_events) AS "query"
+    `);
+
     return {
-      create: createCount,
-      update: updateCount,
-      delete: deleteCount,
-      total: createCount + updateCount + deleteCount,
+      ...counts,
+      total: counts.create + counts.update + counts.delete + counts.query,
     };
   }
 }
